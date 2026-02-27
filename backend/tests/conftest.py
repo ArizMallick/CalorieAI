@@ -26,6 +26,16 @@ class FakeCollection:
         self.docs.append(dict(doc))
         return {"inserted_id": doc.get("id")}
 
+    async def update_one(self, query, update):
+        set_values = update.get("$set", {})
+        modified = 0
+        for doc in self.docs:
+            if all(doc.get(k) == v for k, v in query.items()):
+                doc.update(set_values)
+                modified = 1
+                break
+        return {"modified_count": modified}
+
     def find(self, query):
         matches = [
             doc for doc in self.docs if all(doc.get(k) == v for k, v in query.items())

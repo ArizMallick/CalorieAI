@@ -7,7 +7,7 @@
 ```bash
 cd backend
 source venv/bin/activate
-venv/bin/python -m uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+venv/bin/python -m uvicorn app.main:app --reload --host 0.0.0.0 --port 7200
 ```
 
 ### Frontend
@@ -24,7 +24,8 @@ docker compose up --build
 ```
 
 - Frontend: `http://localhost:3000`
-- Backend API: `http://localhost:4500`
+- Backend API: `http://localhost:7500`
+- In Docker mode, frontend calls backend via internal proxy path `/api` (same-origin through nginx).
 
 ## Security hardening included
 

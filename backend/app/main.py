@@ -1,6 +1,14 @@
 from fastapi import FastAPI, Depends, HTTPException, UploadFile, File, status
 from fastapi.middleware.cors import CORSMiddleware
-from .models import RegisterRequest, LoginRequest, UserResponse, TokenResponse, UserMeResponse
+from .models import (
+    RegisterRequest,
+    LoginRequest,
+    UserResponse,
+    TokenResponse,
+    UserMeResponse,
+    EstimateResponse,
+    MealCorrectionRequest,
+)
 from .auth import get_password_hash, verify_password, create_access_token, get_current_user_payload
 from .database import db, check_db_connection
 from .db_init import setup_database_hardening
@@ -22,6 +30,15 @@ def error_detail(code: str, message: str, details: dict = None):
     if details:
         payload["details"] = details
     return payload
+
+
+def serialize_mongo_doc(doc: dict):
+    if not isinstance(doc, dict):
+        return doc
+    clean = dict(doc)
+    if "_id" in clean:
+        clean["_id"] = str(clean["_id"])
+    return clean
 
 
 def get_cors_origins():
@@ -171,10 +188,14 @@ async def estimate_and_log(
             "user_id": current_user["id"],
             "food_name": estimation["name"],
             "calories": estimation["calories"],
+            "estimated_grams": estimation.get("estimated_grams"),
             "ai_confidence": estimation.get("confidence"),
             "model_version": estimation.get("model_version"),
+            "status": "estimated",
             "timestamp": datetime.utcnow(),
-            "protein": 0, "carbs": 0, "fats": 0 
+            "protein": estimation.get("protein", 0),
+            "carbs": estimation.get("carbs", 0),
+            "fats": estimation.get("fats", 0),
         }
         
         try:
@@ -186,7 +207,7 @@ async def estimate_and_log(
                 detail=error_detail("DATABASE_ERROR", "Database operation failed"),
             )
             
-        return meal
+        return serialize_mongo_doc(meal)
     except HTTPException:
         raise
     except Exception as e:
@@ -196,12 +217,88 @@ async def estimate_and_log(
             detail=error_detail("UNKNOWN_ERROR", "Unexpected server error"),
         )
 
+
+@app.post("/estimate", response_model=EstimateResponse)
+async def estimate_only(file: UploadFile = File(...), current_user: dict = Depends(get_current_user_payload)):
+    if file.content_type not in ALLOWED_IMAGE_TYPES:
+        raise HTTPException(
+            status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+            detail=error_detail(
+                "INVALID_FILE_TYPE",
+                "Unsupported image type",
+                {"allowed_types": sorted(ALLOWED_IMAGE_TYPES)},
+            ),
+        )
+
+    contents = await file.read()
+    if len(contents) > MAX_UPLOAD_SIZE_BYTES:
+        raise HTTPException(
+            status_code=status.HTTP_413_CONTENT_TOO_LARGE,
+            detail=error_detail(
+                "FILE_TOO_LARGE",
+                "Image exceeds size limit",
+                {"max_bytes": MAX_UPLOAD_SIZE_BYTES},
+            ),
+        )
+
+    try:
+        estimation = get_calorie_estimation(contents)
+    except Exception as exc:
+        logger.exception("Estimate-only failed: %s", exc)
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=error_detail("AI_PREDICTION_FAILED", "AI prediction failed"),
+        )
+
+    return {
+        "food_name": estimation["name"],
+        "calories": estimation["calories"],
+        "estimated_grams": estimation.get("estimated_grams"),
+        "protein": estimation.get("protein", 0),
+        "carbs": estimation.get("carbs", 0),
+        "fats": estimation.get("fats", 0),
+        "ai_confidence": estimation.get("confidence"),
+        "model_version": estimation.get("model_version"),
+    }
+
 @app.get("/summary/me")
 async def get_summary(current_user: dict = Depends(get_current_user_payload)):
     # Simplified summary: return total calories for the last 7 days
     meals = await db.meals.find({"user_id": current_user["id"]}).to_list(100)
     total = sum(m["calories"] for m in meals)
     return {"total_calories": total, "meal_count": len(meals)}
+
+
+@app.patch("/meals/{meal_id}/correction")
+async def correct_meal(
+    meal_id: str,
+    correction: MealCorrectionRequest,
+    current_user: dict = Depends(get_current_user_payload),
+):
+    existing = await db.meals.find_one({"id": meal_id, "user_id": current_user["id"]})
+    if not existing:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=error_detail("MEAL_NOT_FOUND", "Meal not found for current user"),
+        )
+
+    update_fields = {
+        key: value
+        for key, value in correction.model_dump().items()
+        if value is not None
+    }
+    if not update_fields:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=error_detail("NO_UPDATES", "No correction fields provided"),
+        )
+
+    update_fields["status"] = "corrected"
+    update_fields["corrected_at"] = datetime.utcnow()
+    await db.meals.update_one({"id": meal_id, "user_id": current_user["id"]}, {"$set": update_fields})
+
+    updated = await db.meals.find_one({"id": meal_id, "user_id": current_user["id"]})
+    return serialize_mongo_doc(updated)
 
 
 @app.get("/health/db")

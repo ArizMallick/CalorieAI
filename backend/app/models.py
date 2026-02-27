@@ -32,6 +32,7 @@ class TokenResponse(BaseModel):
 class MealBase(BaseModel):
     food_name: str
     calories: float
+    estimated_grams: Optional[float] = None
     protein: Optional[float] = 0
     carbs: Optional[float] = 0
     fats: Optional[float] = 0
@@ -44,6 +45,27 @@ class MealResponse(MealBase):
     id: str
     user_id: str
     timestamp: datetime
+    ai_confidence: Optional[float] = None
+    model_version: Optional[str] = None
+    status: Optional[str] = "estimated"
+
+
+class EstimateResponse(MealBase):
+    ai_confidence: Optional[float] = None
+    model_version: Optional[str] = None
+
+
+class MealCorrectionRequest(BaseModel):
+    food_name: Optional[str] = None
+    estimated_grams: Optional[float] = None
+    calories: Optional[float] = None
+    protein: Optional[float] = None
+    carbs: Optional[float] = None
+    fats: Optional[float] = None
+
+
+class MealCorrectionResponse(MealResponse):
+    corrected_at: Optional[datetime] = None
 
 class CalorieSummary(BaseModel):
     total_calories: float

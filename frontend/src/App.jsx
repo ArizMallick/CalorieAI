@@ -37,6 +37,9 @@ function App() {
             />
           </Routes>
         </main>
+        <footer className="bg-white border-t border-gray-200 py-4 px-4 text-center text-sm text-gray-600">
+          &copy; 2026 AI Powered Tools | Real-time Calorie Estimation | Authors: Ariz Hasan | Mohammed Mujtaba | Hussain Ammar
+        </footer>
       </div>
     </Router>
   );

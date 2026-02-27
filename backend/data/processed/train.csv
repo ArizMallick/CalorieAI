@@ -1,0 +1,8 @@
+image_path,food_label,split
+/Users/mallickariz/Desktop/Project/Calorie Estimation Final/backend/data/raw/images/salad/img8.jpg,salad,train
+/Users/mallickariz/Desktop/Project/Calorie Estimation Final/backend/data/raw/images/pizza/img5.jpg,pizza,train
+/Users/mallickariz/Desktop/Project/Calorie Estimation Final/backend/data/raw/images/salad/img9.jpg,salad,train
+/Users/mallickariz/Desktop/Project/Calorie Estimation Final/backend/data/raw/images/burger/img3.jpg,burger,train
+/Users/mallickariz/Desktop/Project/Calorie Estimation Final/backend/data/raw/images/pizza/img6.jpg,pizza,train
+/Users/mallickariz/Desktop/Project/Calorie Estimation Final/backend/data/raw/images/burger/img1.jpg,burger,train
+/Users/mallickariz/Desktop/Project/Calorie Estimation Final/backend/data/raw/images/burger/img2.jpg,burger,train

@@ -1,27 +1,59 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Camera, BarChart3, ShieldCheck } from 'lucide-react';
 
 const Home = () => {
+    const heroImages = [
+        'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=1400&q=80',
+        'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=1400&q=80',
+        'https://images.unsplash.com/photo-1550547660-d9450f859349?auto=format&fit=crop&w=1400&q=80',
+        'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=1400&q=80',
+    ];
+    const [activeImage, setActiveImage] = useState(0);
+
+    useEffect(() => {
+        const timer = setInterval(() => {
+            setActiveImage((prev) => (prev + 1) % heroImages.length);
+        }, 3000);
+        return () => clearInterval(timer);
+    }, [heroImages.length]);
+
     return (
         <div className="flex flex-col">
             {/* Hero Section */}
-            <section className="bg-gradient-to-br from-blue-50 to-white py-20 px-4">
-                <div className="max-w-7xl mx-auto text-center">
-                    <h1 className="text-5xl md:text-6xl font-extrabold text-gray-900 mb-6 leading-tight">
-                        AI-Powered <span className="text-primary">Calorie Tracking</span> <br />
-                        from a Single Photo
-                    </h1>
-                    <p className="text-xl text-gray-600 mb-10 max-w-2xl mx-auto">
-                        Take a picture of your food and let our advanced AI estimate your calories, protein, and more.
-                        Track your progress effortlessly.
-                    </p>
-                    <div className="flex flex-col sm:flex-row gap-4 justify-center">
-                        <Link to="/upload" className="bg-primary text-white px-8 py-4 rounded-xl font-semibold text-lg hover:bg-blue-600 transition-all flex items-center justify-center gap-2 shadow-lg hover:shadow-xl">
-                            Try It Now <ArrowRight size={20} />
-                        </Link>
-                        <Link to="/register" className="bg-white text-gray-700 border border-gray-200 px-8 py-4 rounded-xl font-semibold text-lg hover:bg-gray-50 transition-all flex items-center justify-center gap-2">
-                            Sign Up Free
-                        </Link>
+            <section className="bg-gradient-to-br from-blue-50 to-white py-16 px-4">
+                <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-10 items-center">
+                    <div className="text-center lg:text-left lg:pl-10 xl:pl-16">
+                        <h1 className="text-5xl md:text-6xl font-extrabold text-gray-900 mb-6 leading-tight">
+                            AI-Powered <span className="text-primary">Calorie Tracking</span> <br />
+                            from a Single Photo
+                        </h1>
+                        <p className="text-xl text-gray-600 mb-10 max-w-2xl mx-auto lg:mx-0">
+                            Take a picture of your food and let our advanced AI estimate your calories, protein, and more.
+                            Track your progress effortlessly.
+                        </p>
+                        <div className="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start">
+                            <Link to="/upload" className="bg-primary text-white px-8 py-4 rounded-xl font-semibold text-lg hover:bg-blue-600 transition-all flex items-center justify-center gap-2 shadow-lg hover:shadow-xl">
+                                Try It Now <ArrowRight size={20} />
+                            </Link>
+                            <Link to="/register" className="bg-white text-gray-700 border border-gray-200 px-8 py-4 rounded-xl font-semibold text-lg hover:bg-gray-50 transition-all flex items-center justify-center gap-2">
+                                Sign Up Free
+                            </Link>
+                        </div>
+                    </div>
+
+                    <div className="relative h-[280px] sm:h-[360px] lg:h-[430px] rounded-3xl overflow-hidden shadow-2xl border border-white/60">
+                        {heroImages.map((image, index) => (
+                            <img
+                                key={image}
+                                src={image}
+                                alt="Delicious food"
+                                className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-700 ${index === activeImage ? 'opacity-100' : 'opacity-0'
+                                    }`}
+                                loading="lazy"
+                            />
+                        ))}
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/30 to-transparent" />
                     </div>
                 </div>
             </section>

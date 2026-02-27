@@ -8,14 +8,14 @@ services:
     environment:
       - CORS_ORIGINS=http://localhost:3000,http://127.0.0.1:3000
     ports:
-      - "4500:8000"
+      - "7500:7200"
     restart: unless-stopped
 
   frontend:
     build:
       context: ./frontend
       args:
-        VITE_API_URL: http://localhost:4500
+        VITE_API_URL: /api
     container_name: calorie-frontend
     ports:
       - "3000:80"
